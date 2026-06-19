@@ -1,23 +1,47 @@
-<!doctype html>
-<html lang="en">
-	<head>
-		<meta charset="UTF-8" />
-		<meta name="viewport" content="width=device-width" />
-		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-		<link rel="icon" href="/favicon.ico" />
-		<meta name="generator" content={Astro.generator} />
-		<title>Astro Basics</title>
-	</head>
-	<body>
-		<slot />
-	</body>
-</html>
+---
+import "../styles/global.css";
 
-<style>
-	html,
-	body {
-		margin: 0;
-		width: 100%;
-		height: 100%;
-	}
-</style>
+interface Props {
+title?: string;
+description?: string;
+}
+
+const {
+title = "Crypto Islands Dashboard",
+description = "Dashboard estático con Astro e islas interactivas en Vue y Svelte."
+} = Astro.props;
+---
+
+<!doctype html>
+<html lang="es">
+<head>
+	<meta charset="UTF-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+	<meta name="description" content={description} />
+	<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+	<link rel="icon" href="/favicon.ico" />
+	<meta name="generator" content={Astro.generator} />
+	<title>{title}</title>
+</head>
+
+<body class="min-h-screen bg-slate-950 text-slate-100">
+	<header class="sticky top-0 z-20 border-b border-slate-800 bg-slate-950/85 backdrop-blur">
+	<div class="mx-auto flex max-w-6xl items-center justify-between px-6 py-5">
+		<a href="/" class="text-lg font-black tracking-tight text-white">
+		Crypto Islands
+		</a>
+
+		<nav class="hidden items-center gap-6 text-sm font-medium text-slate-300 md:flex">
+		<a href="#resumen" class="transition hover:text-white">Snapshot</a>
+		<a href="#islas" class="transition hover:text-white">Islas</a>
+		</nav>
+	</div>
+	</header>
+
+	<slot />
+
+	<footer class="border-t border-slate-800 px-6 py-8 text-center text-sm text-slate-400">
+		<p>Proyecto de arquitectura de islas con Astro, Vue y Svelte.</p>
+	</footer>
+</body>
+</html>

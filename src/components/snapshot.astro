@@ -1,0 +1,133 @@
+---
+import { trackedCoins } from "../data/coins";
+import type { TrackedCoin } from "../data/coins";
+
+type CoinApiResponse = {
+  id: string;
+  image?: string;
+  current_price?: number;
+  price_change_percentage_24h?: number | null;
+  market_cap?: number;
+  total_volume?: number;
+};
+
+type MarketCoin = TrackedCoin & {
+  image?: string;
+  currentPrice?: number;
+  priceChange24h?: number | null;
+  marketCap?: number;
+  totalVolume?: number;
+};
+
+function formatUsd(value?: number) {
+  if (typeof value !== "number") return "Sin dato";
+
+  return new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "USD",
+    maximumFractionDigits: value < 1 ? 4 : 2
+  }).format(value);
+}
+
+let marketCoins: MarketCoin[] = trackedCoins.map((coin) => ({ ...coin }));
+let dataSourceMessage = "Datos iniciales desde API pública";
+
+try {
+  const ids = trackedCoins.map((coin) => coin.coingeckoId).join(",");
+  const url = `https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&ids=${ids}&order=market_cap_desc&per_page=${trackedCoins.length}&page=1&sparkline=false`;
+
+  const response = await fetch(url);
+
+  if (!response.ok) {
+    throw new Error(`CoinGecko respondió con estado ${response.status}`);
+  }
+
+  const apiCoins = (await response.json()) as CoinApiResponse[];
+
+  marketCoins = trackedCoins.map((coin) => {
+    const apiCoin = apiCoins.find((item) => item.id === coin.coingeckoId);
+
+    return {
+      ...coin,
+      image: apiCoin?.image,
+      currentPrice: apiCoin?.current_price,
+      priceChange24h: apiCoin?.price_change_percentage_24h,
+      marketCap: apiCoin?.market_cap,
+      totalVolume: apiCoin?.total_volume
+    };
+  });
+} catch (error) {
+  dataSourceMessage = "Fallback local: la página sigue funcionando aunque falle la API";
+  console.warn("No se pudieron cargar datos iniciales. Usando lista local.");
+}
+---
+
+<section id="resumen" class="mx-auto max-w-6xl px-6 py-16">
+  <div class="mb-8 flex flex-col justify-between gap-4 md:flex-row md:items-end">
+    <div>
+      <h2 class="text-2xl font-bold text-white">Snapshot inicial</h2>
+    </div>
+
+    <span class="w-fit rounded-full border border-cyan-500/30 bg-cyan-500/10 px-4 py-2 text-sm font-medium text-cyan-200">
+      {dataSourceMessage}
+    </span>
+  </div>
+
+  <div class="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+    {
+      marketCoins.map((coin) => {
+        const hasPositiveChange =
+          typeof coin.priceChange24h === "number" && coin.priceChange24h >= 0;
+
+        return (
+          <article class="rounded-2xl border border-slate-800 bg-slate-900/70 p-5 shadow-xl shadow-black/20 transition hover:-translate-y-1 hover:border-cyan-500/40">
+            <div class="flex items-center gap-4">
+              {coin.image ? (
+                <img
+                  src={coin.image}
+                  class="h-10 w-10 rounded-full"
+                />
+              ) : (
+                <div class="flex h-10 w-10 items-center justify-center rounded-full bg-slate-800 text-sm font-bold text-slate-200">
+                  {coin.symbol}
+                </div>
+              )}
+
+              <div>
+                <h3 class="font-bold text-white">{coin.name}</h3>
+                <p class="text-sm text-slate-400">{coin.symbol} / USD</p>
+              </div>
+            </div>
+
+            <div class="mt-6">
+              <p class="text-3xl font-black text-white">{formatUsd(coin.currentPrice)}</p>
+
+              <p
+                class:list={[
+                  "mt-2 text-sm font-semibold",
+                  hasPositiveChange ? "text-emerald-300" : "text-red-300"
+                ]}
+              >
+                {typeof coin.priceChange24h === "number"
+                  ? `${hasPositiveChange ? "+" : ""}${coin.priceChange24h.toFixed(2)}% en 24h`
+                  : "Cambio no disponible"}
+              </p>
+            </div>
+
+            <div class="mt-5 grid grid-cols-2 gap-3 text-sm text-slate-400">
+              <div class="rounded-xl bg-slate-950/60 p-3">
+                <p class="text-xs uppercase tracking-wide text-slate-500">Market cap</p>
+                <p class="mt-1 font-semibold text-slate-200">{formatUsd(coin.marketCap)}</p>
+              </div>
+
+              <div class="rounded-xl bg-slate-950/60 p-3">
+                <p class="text-xs uppercase tracking-wide text-slate-500">Volumen</p>
+                <p class="mt-1 font-semibold text-slate-200">{formatUsd(coin.totalVolume)}</p>
+              </div>
+            </div>
+          </article>
+        );
+      })
+    }
+  </div>
+</section>
